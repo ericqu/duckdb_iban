@@ -1,0 +1,16 @@
+[package]
+name = "iban"
+description = "DuckDB extension to validate IBANs and extract their bank and branch identifiers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+duckdb-neo.workspace = true
+iban_core.workspace = true

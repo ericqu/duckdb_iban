@@ -12,7 +12,7 @@ use duckdb_neo::{
     DuckDBType, Result,
     connection::Context,
     data_chunk::VectorCollection,
-    duckdb_entrypoint_c_api_v2,
+    enums::FunctionProperty,
     extension::Extension,
     scalar::{ScalarCallbacks, ScalarFunctionBuilder},
     signature::{FunctionDocumentationBuilder, FunctionParameter, SignatureBuilder},
@@ -101,8 +101,11 @@ fn signature<R: DuckDBType>(
         ))
 }
 
-#[duckdb_entrypoint_c_api_v2(extension_name = "iban", api_version = "2.0.1")]
-pub fn entrypoint(extension: &Extension) -> Result<()> {
+/// Register the functions.
+///
+/// They are declared infallible: any text gives a result or `NULL`, never an error. This lets
+/// DuckDB evaluate each distinct value of a repeated column once and move filters around freely.
+pub fn register(extension: &Extension) -> Result<()> {
     ScalarFunctionBuilder::new(
         "iban_is_valid",
         signature::<bool>(
@@ -115,6 +118,7 @@ pub fn entrypoint(extension: &Extension) -> Result<()> {
         )?,
         IsValid,
     )
+    .set_property(FunctionProperty::IsFallible(false))
     .register(extension)?;
 
     ScalarFunctionBuilder::new(
@@ -129,6 +133,7 @@ pub fn entrypoint(extension: &Extension) -> Result<()> {
         )?,
         Identifier(|iban| iban.iban_bank_id),
     )
+    .set_property(FunctionProperty::IsFallible(false))
     .register(extension)?;
 
     ScalarFunctionBuilder::new(
@@ -143,5 +148,6 @@ pub fn entrypoint(extension: &Extension) -> Result<()> {
         )?,
         Identifier(|iban| iban.iban_branch_id),
     )
+    .set_property(FunctionProperty::IsFallible(false))
     .register(extension)
 }

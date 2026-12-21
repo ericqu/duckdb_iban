@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -17,4 +19,37 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  # Early warning: run the SQL tests in DuckDB development builds. The extension is built with
+  # the pinned duckdb-neo and stamped with the version of the installed DuckDB, so a failure means
+  # that release will need a newer duckdb-neo or a fix here.
+  next:
+    name: DuckDB ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.allow_failure }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: next patch release
+            pip: "--pre 'duckdb<2.1.0.dev0'"
+            allow_failure: false
+          # Crashes on load until duckdb-neo supports DuckDB 2.1 (as of December 2026).
+          - name: next minor release
+            pip: "--pre duckdb"
+            allow_failure: true
+    env:
+      DUCKDB_PIP: ${{ matrix.pip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: make configure DUCKDB_PIP_INSTALL="$DUCKDB_PIP"
+      - run: echo "TARGET=$(configure/venv/bin/python3 scripts/installed_duckdb_version.py)" >> "$GITHUB_ENV"
+      - run: make release TARGET_DUCKDB_VERSION="$TARGET"
+      - run: make test_release TARGET_DUCKDB_VERSION="$TARGET"

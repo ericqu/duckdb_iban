@@ -43,9 +43,26 @@ make test_release
 duckdb -unsigned -cmd "LOAD '$PWD/build/release/iban.duckdb_extension';"
 ```
 
-The extension loads only in the DuckDB version it was built for (`TARGET_DUCKDB_VERSION` in the
-Makefile). To move to another version, change it there, in `Cargo.toml` (`duckdb-neo`), in
-`src/lib.rs` (`api_version`) and in `.github/workflows/MainDistributionPipeline.yml`.
+### In the browser
+
+The extension also runs in DuckDB-Wasm. This needs [Emscripten](https://emscripten.org/) and
+`rustup target add wasm32-unknown-emscripten`:
+
+```sh
+make wasm_eh
+python3 scripts/host_wasm_target.py
+```
+
+Then follow the printed instructions to load it in <https://shell.duckdb.org>. Your data stays in
+the browser.
+
+### DuckDB versions
+
+The extension loads only in the DuckDB version it was built for. To move to another version, change
+`TARGET_DUCKDB_VERSION` in the Makefile, `duckdb-neo` in `Cargo.toml`, `api_version` in
+`crates/native/src/lib.rs` and `crates/wasm/src/lib.rs`, and `duckdb_version` in
+`.github/workflows/MainDistributionPipeline.yml`. CI also runs the tests in development builds of
+DuckDB, as an early warning.
 
 The build reads the extension version from git, so the repository needs at least one commit;
 otherwise pass one, e.g. `make configure EXTENSION_VERSION=dev`.
