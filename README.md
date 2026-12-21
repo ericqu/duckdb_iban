@@ -1,0 +1,55 @@
+# iban: IBAN validation for DuckDB
+
+Validate IBANs and extract their bank and branch identifiers in SQL. Country, length, structure
+and check digits are verified against the official SWIFT IBAN registry, using the
+[iban_validation_rs](https://github.com/ericqu/iban_validation) Rust crate.
+
+```sql
+SELECT iban_is_valid('GB29NWBK60161331926819'),   -- true
+       iban_bank_id('GB29NWBK60161331926819'),    -- NWBK
+       iban_branch_id('GB29NWBK60161331926819');  -- 601613
+
+-- Rows to fix
+SELECT * FROM payments WHERE NOT iban_is_valid(iban);
+```
+
+| Function | Returns |
+| --- | --- |
+| `iban_is_valid(VARCHAR)` | `BOOLEAN` |
+| `iban_bank_id(VARCHAR)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines no bank identifier |
+| `iban_branch_id(VARCHAR)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines no branch identifier |
+
+A `NULL` input gives `NULL`.
+
+IBANs must be in electronic format: upper case, no spaces. Normalize other input first:
+
+```sql
+SELECT iban_is_valid(upper(replace('de44 5001 0517 5407 3249 31', ' ', '')));  -- true
+```
+
+A valid IBAN is well formed; this does not tell whether the account exists. National check digits
+inside the account number are not verified.
+
+## Building
+
+Needs Rust, Python 3 with venv, Make and Git.
+
+```sh
+git clone --recurse-submodules https://github.com/ericqu/duckdb_iban
+cd duckdb_iban
+make configure
+make release
+make test_release
+duckdb -unsigned -cmd "LOAD '$PWD/build/release/iban.duckdb_extension';"
+```
+
+The extension loads only in the DuckDB version it was built for (`TARGET_DUCKDB_VERSION` in the
+Makefile). To move to another version, change it there, in `Cargo.toml` (`duckdb-neo`), in
+`src/lib.rs` (`api_version`) and in `.github/workflows/MainDistributionPipeline.yml`.
+
+The build reads the extension version from git, so the repository needs at least one commit;
+otherwise pass one, e.g. `make configure EXTENSION_VERSION=dev`.
+
+## License
+
+MIT

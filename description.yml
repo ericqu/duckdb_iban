@@ -1,0 +1,26 @@
+# Draft for https://github.com/duckdb/community-extensions (extensions/iban/description.yml).
+# Set repo.ref to the released commit before submitting.
+extension:
+  name: iban
+  description: Validate IBANs and extract their bank and branch identifiers
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl"
+  opt_in_platforms: "osx_amd64"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - ericqu
+
+repo:
+  github: ericqu/duckdb_iban
+  ref: TODO
+
+docs:
+  hello_world: |
+    SELECT iban_is_valid('GB29NWBK60161331926819'), iban_bank_id('GB29NWBK60161331926819');
+  extended_description: |
+    Checks country, length, structure and check digits against the official SWIFT IBAN registry.
+    `iban_is_valid` returns a boolean; `iban_bank_id` and `iban_branch_id` return the identifiers
+    of a valid IBAN, or NULL. IBANs are expected in electronic format (upper case, no spaces).

@@ -1,0 +1,21 @@
+[package]
+name = "iban"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+authors = ["Eric Quéré"]
+description = "DuckDB extension to validate IBANs and extract their bank and branch identifiers"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Unstable C API: the binding must match TARGET_DUCKDB_VERSION in the Makefile.
+duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
+iban_validation_rs = "0.1.31"
+
+[profile.release]
+lto = true
+strip = true

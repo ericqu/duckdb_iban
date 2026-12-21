@@ -1,0 +1,79 @@
+# name: test/sql/iban.test
+# description: iban_is_valid, iban_bank_id and iban_branch_id
+# group: [iban]
+
+statement error
+SELECT iban_is_valid('DE44500105175407324931');
+----
+Catalog Error
+
+require iban
+
+# Valid: bank and branch, bank only, French territory, Aland Islands
+query TITT
+SELECT i, iban_is_valid(i), iban_bank_id(i), iban_branch_id(i) FROM (VALUES
+  (1, 'GB29NWBK60161331926819'), (2, 'DE44500105175407324931'),
+  (3, 'GF4120041010050500013M02606'), (4, 'AX2112345600000785')) v(n, i) ORDER BY n;
+----
+GB29NWBK60161331926819	true	NWBK	601613
+DE44500105175407324931	true	50010517	NULL
+GF4120041010050500013M02606	true	20041	NULL
+AX2112345600000785	true	123	NULL
+
+# Invalid: check digits, truncated, unknown country, not in the official registry (AO),
+# print format, lower case, empty, non-ASCII
+query III
+SELECT count(*), count(*) FILTER (iban_is_valid(i)), count(iban_bank_id(i)) + count(iban_branch_id(i)) FROM (VALUES
+  ('DE45500105175407324931'), ('DE4450010517540'), ('XX44500105175407324931'), ('AO84652569719591659441460'),
+  ('DE44 5001 0517 5407 3249 31'), ('de44500105175407324931'), (''), ('DÉ44500105175407324931🦆')) v(i);
+----
+8	0	0
+
+# Print format, once normalized
+query I
+SELECT iban_is_valid(upper(replace('de44 5001 0517 5407 3249 31', ' ', '')));
+----
+true
+
+# NULL, constant and inside a chunk
+query III
+SELECT iban_is_valid(NULL), iban_bank_id(NULL), iban_branch_id(NULL);
+----
+NULL	NULL	NULL
+
+query II
+SELECT n, iban_is_valid(i) FROM (VALUES (1, 'DE44500105175407324931'), (2, NULL), (3, 'x')) v(n, i) ORDER BY n;
+----
+1	true
+2	NULL
+3	false
+
+statement error
+SELECT iban_is_valid(42);
+----
+Binder Error
+
+# Several chunks, with NULLs and invalid values mixed in
+query IIII
+SELECT count(*), count(ok), count(*) FILTER (ok), count(DISTINCT bank) FROM (
+  SELECT iban_is_valid(i) AS ok, iban_bank_id(i) AS bank FROM (
+    SELECT CASE n % 3 WHEN 0 THEN 'GB29NWBK60161331926819' WHEN 1 THEN 'nope' END AS i FROM range(9000) t(n)));
+----
+9000	6000	3000	1
+
+# Dictionary-encoded and filtered input
+statement ok
+CREATE TABLE t AS SELECT n, ['DE44500105175407324931', 'GB29NWBK60161331926819', 'bad'][1 + n % 3] AS i FROM range(30000) r(n);
+
+query TI
+SELECT iban_bank_id(i), count(*) FROM t WHERE iban_is_valid(i) GROUP BY ALL ORDER BY ALL;
+----
+50010517	10000
+NWBK	10000
+
+# Every function is documented
+query I
+SELECT count(*) FROM duckdb_functions()
+WHERE function_name LIKE 'iban\_%' ESCAPE '\' AND description IS NOT NULL AND len(examples) = 1;
+----
+3
