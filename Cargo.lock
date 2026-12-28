@@ -231,7 +231,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "iban"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "duckdb-neo",
  "iban_core",
@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "iban_core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "duckdb-neo",
  "iban_validation_rs",
@@ -253,7 +253,7 @@ checksum = "48153b41e48baee37a0bb4dd61eec68a98f9d9016811c8fc2c30fdbb2040bb53"
 
 [[package]]
 name = "iban_wasm"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "duckdb-neo",
  "iban_core",
