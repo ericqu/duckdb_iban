@@ -2,10 +2,13 @@
 # This workflow calls the main distribution pipeline from DuckDB to build, test and (optionally) release the extension
 #
 name: Main Extension Distribution Pipeline
+# Skipped when only these files change: they are not part of the build. The SQL tests still run in CI.yml.
 on:
   push:
     branches: [main]
+    paths-ignore: [description.yml, README.md]
   pull_request:
+    paths-ignore: [description.yml, README.md]
   workflow_dispatch:
 
 concurrency:
