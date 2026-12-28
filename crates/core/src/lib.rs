@@ -131,7 +131,7 @@ pub fn register(extension: &Extension) -> Result<()> {
                 "SELECT iban_bank_id('GB29NWBK60161331926819')",
             ),
         )?,
-        Identifier(|iban| iban.iban_bank_id),
+        Identifier(|iban| iban.bank_id()),
     )
     .set_property(FunctionProperty::IsFallible(false))
     .register(extension)?;
@@ -146,7 +146,7 @@ pub fn register(extension: &Extension) -> Result<()> {
                 "SELECT iban_branch_id('GB29NWBK60161331926819')",
             ),
         )?,
-        Identifier(|iban| iban.iban_branch_id),
+        Identifier(|iban| iban.branch_id()),
     )
     .set_property(FunctionProperty::IsFallible(false))
     .register(extension)

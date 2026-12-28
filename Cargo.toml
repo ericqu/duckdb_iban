@@ -4,7 +4,7 @@ default-members = ["crates/native"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -14,7 +14,7 @@ publish = false
 [workspace.dependencies]
 # Unstable C API: the binding must match TARGET_DUCKDB_VERSION in the Makefile.
 duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
-iban_validation_rs = "0.1.31"
+iban_validation_rs = "0.1.33"
 iban_core = { path = "crates/core" }
 
 [profile.release]
