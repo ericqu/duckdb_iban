@@ -1,5 +1,5 @@
 # name: test/sql/iban.test
-# description: iban_is_valid, iban_bank_id and iban_branch_id
+# description: iban_is_valid, iban_bank_id, iban_branch_id and iban_parse
 # group: [iban]
 
 statement error
@@ -71,9 +71,56 @@ SELECT iban_bank_id(i), count(*) FROM t WHERE iban_is_valid(i) GROUP BY ALL ORDE
 50010517	10000
 NWBK	10000
 
+# iban_parse: the three results in a struct
+query T
+SELECT typeof(iban_parse('GB29NWBK60161331926819'));
+----
+STRUCT(is_valid BOOLEAN, bank_id VARCHAR, branch_id VARCHAR)
+
+# Valid with and without a branch, invalid, and NULL, which gives a NULL struct
+query IIIII
+SELECT n, p IS NULL, p.is_valid, p.bank_id, p.branch_id FROM (SELECT n, iban_parse(i) AS p FROM (VALUES
+  (1, 'GB29NWBK60161331926819'), (2, 'DE44500105175407324931'), (3, 'DE45500105175407324931'), (4, ''), (5, NULL)) v(n, i))
+ORDER BY n;
+----
+1	false	true	NWBK	601613
+2	false	true	50010517	NULL
+3	false	false	NULL	NULL
+4	false	false	NULL	NULL
+5	true	NULL	NULL	NULL
+
+query I
+SELECT iban_parse(NULL) IS NULL;
+----
+true
+
+statement error
+SELECT iban_parse(42);
+----
+Binder Error
+
+# Same results as the other functions, over several chunks with NULLs and invalid values mixed in
+query III
+SELECT count(*), count(p), count(*) FILTER (
+    p.is_valid IS DISTINCT FROM iban_is_valid(i)
+    OR p.bank_id IS DISTINCT FROM iban_bank_id(i)
+    OR p.branch_id IS DISTINCT FROM iban_branch_id(i))
+FROM (SELECT i, iban_parse(i) AS p FROM (
+  SELECT CASE n % 4 WHEN 0 THEN 'GB29NWBK60161331926819' WHEN 1 THEN 'nope' WHEN 2 THEN 'DE44500105175407324931' END AS i
+  FROM range(12000) r(n)));
+----
+12000	9000	0
+
+# Dictionary-encoded and filtered input
+query TTI
+SELECT p.bank_id, p.branch_id, count(*) FROM (SELECT iban_parse(i) AS p FROM t) WHERE p.is_valid GROUP BY ALL ORDER BY ALL;
+----
+50010517	NULL	10000
+NWBK	601613	10000
+
 # Every function is documented
 query I
 SELECT count(*) FROM duckdb_functions()
 WHERE function_name LIKE 'iban\_%' ESCAPE '\' AND description IS NOT NULL AND len(examples) = 1;
 ----
-3
+4
