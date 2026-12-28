@@ -18,8 +18,17 @@ SELECT * FROM payments WHERE NOT iban_is_valid(iban);
 | `iban_is_valid(VARCHAR)` | `BOOLEAN` |
 | `iban_bank_id(VARCHAR)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines no bank identifier |
 | `iban_branch_id(VARCHAR)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines no branch identifier |
+| `iban_parse(VARCHAR)` | `STRUCT(is_valid BOOLEAN, bank_id VARCHAR, branch_id VARCHAR)`, the three results above |
 
 A `NULL` input gives `NULL`.
+
+To get several of these values, use `iban_parse`: it validates each IBAN once, where the separate
+functions each validate it again.
+
+```sql
+SELECT iban, p.is_valid, p.bank_id, p.branch_id
+FROM (SELECT iban, iban_parse(iban) AS p FROM payments);
+```
 
 IBANs must be in electronic format: upper case, no spaces. Normalize other input first:
 
