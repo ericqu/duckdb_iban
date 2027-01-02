@@ -7,7 +7,8 @@
 //! | `iban_branch_id(iban)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines none |
 //! | `iban_parse(iban)` | `STRUCT(is_valid BOOLEAN, bank_id VARCHAR, branch_id VARCHAR)`, the three results above |
 //!
-//! A `NULL` input gives `NULL`. IBANs are expected in electronic format: upper case, no spaces.
+//! A `NULL` input gives `NULL`. IBANs are expected in electronic format, without spaces,
+//! and with the country code in upper case.
 
 use duckdb_neo::{
     AsDuckDB, DuckDBType, Result,

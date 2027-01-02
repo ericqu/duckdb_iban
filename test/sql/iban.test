@@ -29,11 +29,18 @@ SELECT count(*), count(*) FILTER (iban_is_valid(i)), count(iban_bank_id(i)) + co
 ----
 8	0	0
 
-# Print format, once normalized
+# Print format, without its spaces
 query I
-SELECT iban_is_valid(upper(replace('de44 5001 0517 5407 3249 31', ' ', '')));
+SELECT iban_is_valid(replace('DE44 5001 0517 5407 3249 31', ' ', ''));
 ----
 true
+
+# Lower case: valid where the registry accepts any letter, not in the country code nor in the bank of Malta
+query III
+SELECT iban_is_valid('MT84MALT011000012345mtlcast001s'), iban_is_valid('mt84MALT011000012345MTLCAST001S'),
+       iban_is_valid('MT84malt011000012345MTLCAST001S');
+----
+true	false	false
 
 # NULL, constant and inside a chunk
 query III

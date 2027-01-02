@@ -30,10 +30,12 @@ SELECT iban, p.is_valid, p.bank_id, p.branch_id
 FROM (SELECT iban, iban_parse(iban) AS p FROM payments);
 ```
 
-IBANs must be in electronic format: upper case, no spaces. Normalize other input first:
+IBANs must be in electronic format, without spaces. Upper and lower case are different: the country
+code must be in upper case, and lower case letters are valid only where the registry allows them for
+the country. Remove the spaces of the print format first:
 
 ```sql
-SELECT iban_is_valid(upper(replace('de44 5001 0517 5407 3249 31', ' ', '')));  -- true
+SELECT iban_is_valid(replace('DE44 5001 0517 5407 3249 31', ' ', ''));  -- true
 ```
 
 A valid IBAN is well formed; this does not tell whether the account exists. National check digits
