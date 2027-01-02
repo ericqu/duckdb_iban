@@ -20,8 +20,3 @@ iban_core = { path = "crates/core" }
 [profile.release]
 lto = true
 strip = true
-
-# TEMPORARY, to test before iban_validation_rs 0.1.34 is on crates.io: remove these lines, then
-# run `cargo check` to update Cargo.lock, before merging.
-[patch.crates-io]
-iban_validation_rs = { git = "https://github.com/ericqu/iban_validation", rev = "607002d47c3c1067edaaf5548cc2a539e082fa16" }
