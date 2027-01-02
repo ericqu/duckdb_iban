@@ -130,4 +130,94 @@ query I
 SELECT count(*) FROM duckdb_functions()
 WHERE function_name LIKE 'iban\_%' ESCAPE '\' AND description IS NOT NULL AND len(examples) = 1;
 ----
-4
+5
+
+# iban_format: groups of four, NULL when invalid
+query IT
+SELECT n, iban_format(i) FROM (VALUES (1, 'DE44500105175407324931'), (2, 'GB29NWBK60161331926819'), (3, 'BE68539007547034'),
+  (4, 'DE45500105175407324931'), (5, 'DE44 5001 0517 5407 3249 31'), (6, ''), (7, NULL)) v(n, i) ORDER BY n;
+----
+1	DE44 5001 0517 5407 3249 31
+2	GB29 NWBK 6016 1331 9268 19
+3	BE68 5390 0754 7034
+4	NULL
+5	NULL
+6	NULL
+7	NULL
+
+# print_format ignores spaces, allow_dashes ignores dashes too, and both still accept the electronic format
+query IIII
+SELECT n, iban_is_valid(i), iban_is_valid(i, print_format := true), iban_is_valid(i, allow_dashes := true) FROM (VALUES
+  (1, 'GB29NWBK60161331926819'), (2, 'GB29 NWBK 6016 1331 9268 19'), (3, 'GB29-NWBK-6016-1331-9268-19'),
+  (4, 'GB29 NWBK-6016 1331-9268 19'), (5, 'GB28 NWBK 6016 1331 9268 19'), (6, ' '), (7, NULL)) v(n, i) ORDER BY n;
+----
+1	true	true	true
+2	false	true	true
+3	false	false	true
+4	false	false	true
+5	false	false	false
+6	false	false	false
+7	NULL	NULL	NULL
+
+query TTTT
+SELECT iban_bank_id(i, allow_dashes := true), iban_branch_id(i, allow_dashes := true),
+       iban_parse(i, allow_dashes := true), iban_format(i, allow_dashes := true)
+FROM (VALUES ('GB29-NWBK-6016-1331-9268-19')) v(i);
+----
+NWBK	601613	{'is_valid': true, 'bank_id': NWBK, 'branch_id': 601613}	GB29 NWBK 6016 1331 9268 19
+
+# Countries that are not in the registry: only when asked for, and together with the other options
+query IIITTT
+SELECT iban_is_valid(i), iban_is_valid(i, allow_non_registry := true), iban_is_valid(i, print_format := true),
+       iban_bank_id(i, allow_non_registry := true), iban_branch_id(i, allow_non_registry := true),
+       iban_format(i, allow_non_registry := true)
+FROM (VALUES ('MA64011519000001205000534921')) v(i);
+----
+false	true	false	011	519	MA64 0115 1900 0001 2050 0053 4921
+
+query I
+SELECT iban_is_valid('MA64-0115-1900-0001-2050-0053-4921', allow_dashes := true, allow_non_registry := true);
+----
+true
+
+# An option set to false is the default
+query III
+SELECT iban_is_valid('DE44 5001 0517 5407 3249 31', print_format := false),
+       iban_is_valid('DE44-5001-0517-5407-3249-31', print_format := true, allow_dashes := false),
+       iban_is_valid('MA64011519000001205000534921', allow_non_registry := false);
+----
+false	false	false
+
+# Options are constants
+statement error
+SELECT iban_is_valid('DE44500105175407324931', print_format := n > 1) FROM range(3) r(n);
+----
+print_format must be a constant
+
+# As for any NULL argument
+query I
+SELECT iban_is_valid('DE44500105175407324931', allow_non_registry := NULL);
+----
+NULL
+
+statement error
+SELECT iban_is_valid('DE44500105175407324931', true);
+----
+Binder Error
+
+statement error
+SELECT iban_is_valid('DE44500105175407324931', dashes := true);
+----
+Binder Error
+
+# Several chunks with NULLs and invalid values: same results as removing the separators first
+query III
+SELECT count(*), count(p), count(*) FILTER (
+    p IS DISTINCT FROM iban_parse(replace(i, ' ', ''))
+    OR f IS DISTINCT FROM iban_format(replace(i, ' ', ''))
+    OR replace(f, ' ', '') IS DISTINCT FROM CASE WHEN p.is_valid THEN replace(i, ' ', '') END)
+FROM (SELECT i, iban_parse(i, print_format := true) AS p, iban_format(i, print_format := true) AS f FROM (
+  SELECT CASE n % 4 WHEN 0 THEN 'GB29 NWBK 6016 1331 9268 19' WHEN 1 THEN 'nope' WHEN 2 THEN 'DE44 5001 0517 5407 3249 31' END AS i
+  FROM range(12000) r(n)));
+----
+12000	9000	0

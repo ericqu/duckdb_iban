@@ -231,7 +231,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "iban"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "duckdb-neo",
  "iban_core",
@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "iban_core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "duckdb-neo",
  "iban_validation_rs",
@@ -247,13 +247,13 @@ dependencies = [
 
 [[package]]
 name = "iban_validation_rs"
-version = "0.1.34"
+version = "0.1.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82d899079d4e2750df2760646d8fee76519452188ba2b9d5b7bf4ff4bb065fc9"
+checksum = "7a382e87dcda6c11ddfdb42c7d0860272a58bc62117b86598abcbf5f20b87295"
 
 [[package]]
 name = "iban_wasm"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "duckdb-neo",
  "iban_core",
