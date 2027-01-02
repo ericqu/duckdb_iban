@@ -19,6 +19,7 @@ SELECT * FROM payments WHERE NOT iban_is_valid(iban);
 | `iban_bank_id(VARCHAR)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines no bank identifier |
 | `iban_branch_id(VARCHAR)` | `VARCHAR`, `NULL` when the IBAN is invalid or its country defines no branch identifier |
 | `iban_parse(VARCHAR)` | `STRUCT(is_valid BOOLEAN, bank_id VARCHAR, branch_id VARCHAR)`, the three results above |
+| `iban_format(VARCHAR)` | `VARCHAR`, the IBAN in groups of four to show it to a person, `NULL` when it is invalid |
 
 A `NULL` input gives `NULL`.
 
@@ -30,13 +31,25 @@ SELECT iban, p.is_valid, p.bank_id, p.branch_id
 FROM (SELECT iban, iban_parse(iban) AS p FROM payments);
 ```
 
-IBANs must be in electronic format, without spaces. Upper and lower case are different: the country
-code must be in upper case, and lower case letters are valid only where the registry allows them for
-the country. Remove the spaces of the print format first:
+By default, IBANs must be in electronic format, without spaces, and only the countries of the SWIFT
+registry are accepted. Every function has the same options to accept more:
+
+| Option | Effect |
+| --- | --- |
+| `print_format := true` | Ignores spaces |
+| `allow_dashes := true` | Ignores dashes and spaces |
+| `allow_non_registry := true` | Also accepts 22 countries whose account numbers have the shape of an IBAN but are not in the registry, such as Morocco (community-sourced, weaker guarantees) |
 
 ```sql
-SELECT iban_is_valid(replace('DE44 5001 0517 5407 3249 31', ' ', ''));  -- true
+SELECT iban_is_valid('DE44 5001 0517 5407 3249 31', print_format := true),           -- true
+       iban_bank_id('DE44-5001-0517-5407-3249-31', allow_dashes := true),            -- 50010517
+       iban_format('MA64011519000001205000534921', allow_non_registry := true);      -- MA64 0115 1900 0001 2050 0053 4921
 ```
+
+The value of an option must be a constant, not a column.
+
+Upper and lower case are different: the country code must be in upper case, and lower case letters
+are valid only where the registry allows them for the country.
 
 A valid IBAN is well formed; this does not tell whether the account exists. National check digits
 inside the account number are not verified.
