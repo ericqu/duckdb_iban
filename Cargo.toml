@@ -4,7 +4,7 @@ default-members = ["crates/native"]
 resolver = "3"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -14,9 +14,14 @@ publish = false
 [workspace.dependencies]
 # Unstable C API: the binding must match TARGET_DUCKDB_VERSION in the Makefile.
 duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
-iban_validation_rs = "0.1.33"
+iban_validation_rs = "0.1.34"
 iban_core = { path = "crates/core" }
 
 [profile.release]
 lto = true
 strip = true
+
+# TEMPORARY, to test before iban_validation_rs 0.1.34 is on crates.io: remove these lines, then
+# run `cargo check` to update Cargo.lock, before merging.
+[patch.crates-io]
+iban_validation_rs = { git = "https://github.com/ericqu/iban_validation", rev = "607002d47c3c1067edaaf5548cc2a539e082fa16" }
