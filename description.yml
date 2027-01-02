@@ -3,7 +3,7 @@
 extension:
   name: iban
   description: Validate IBANs and extract their bank and branch identifiers
-  version: 0.2.1
+  version: 0.3.0
   language: Rust
   build: cargo
   license: MIT
@@ -14,7 +14,7 @@ extension:
 
 repo:
   github: ericqu/duckdb_iban
-  ref: 3b15dfc4d2893a8d499e2b01c013b2d425b16e9b
+  ref: d07168d4631127ce6fe314b8927ab0453214a8b4
 
 docs:
   hello_world: |
@@ -36,13 +36,26 @@ docs:
     FROM (SELECT iban, iban_parse(iban) AS p FROM payments);
     ```
 
-    IBANs are expected in electronic format, without spaces. Upper and lower case are different: the
-    country code must be in upper case, and lower case letters are valid only where the registry
-    allows them for the country. Remove the spaces of the print format first:
+    - `iban_format(iban)` returns a valid IBAN in groups of four, to show it to a person, or NULL when
+      it is invalid.
+
+    By default, IBANs are expected in electronic format, without spaces, and only the countries of the
+    registry are accepted. Every function has the same options to accept more. Their value must be a
+    constant, not a column:
+
+    - `print_format := true` ignores spaces.
+    - `allow_dashes := true` ignores dashes and spaces.
+    - `allow_non_registry := true` also accepts 22 countries whose account numbers have the shape of an
+      IBAN but are not in the registry, such as Morocco (community-sourced, weaker guarantees).
 
     ```sql
-    SELECT iban_is_valid(replace('DE44 5001 0517 5407 3249 31', ' ', ''));
+    SELECT iban_is_valid('DE44 5001 0517 5407 3249 31', print_format := true),       -- true
+           iban_bank_id('DE44-5001-0517-5407-3249-31', allow_dashes := true),        -- 50010517
+           iban_format('MA64011519000001205000534921', allow_non_registry := true);  -- MA64 0115 1900 0001 2050 0053 4921
     ```
+
+    Upper and lower case are different: the country code must be in upper case, and lower case letters
+    are valid only where the registry allows them for the country.
 
     A valid IBAN is well formed; this does not tell whether the account exists. The validation
     comes from the [iban_validation_rs](https://github.com/ericqu/iban_validation) Rust crate.
